@@ -1,0 +1,1509 @@
+/* ==========================================================================
+   Domácí panel - Styly pro 7" Android 4.1.2 tablet (landscape)
+   Kompatibilní s WebKit 534.30: bez CSS Grid, bez CSS proměnných,
+   bez moderního Flexboxu, bez náročných animací.
+   ========================================================================== */
+
+* {
+  -webkit-box-sizing: border-box;
+  -moz-box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: #0b111c;
+  color: #edf2f7;
+  font-family: "Helvetica Neue", "Droid Sans", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.35;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: rgba(56, 189, 248, 0.22);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+  padding: 0;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* Hlavní rozložení */
+.panel-shell {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px 16px 14px 16px;
+}
+
+.card {
+  background-color: #131e30;
+  border: 1px solid #23344f;
+  -webkit-border-radius: 10px;
+  border-radius: 10px;
+}
+
+.section-block {
+  margin-top: 12px;
+}
+
+/* Tabulkové layout pomocné třídy (100% spolehlivé na Android 4.1.2) */
+.table-row {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.table-cell {
+  display: table-cell;
+  vertical-align: middle;
+}
+
+.loading-placeholder {
+  color: #8a9bb5;
+  font-size: 13px;
+  padding: 12px 0;
+}
+
+/* ==========================================================================
+   HORNÍ ČÁST: Hodiny, datum a aktuální počasí
+   ========================================================================== */
+
+.hero-card {
+  padding: 14px 20px;
+  background-color: #111b2c;
+}
+
+.hero-clock-cell {
+  width: 50%;
+  vertical-align: middle;
+  padding-right: 16px;
+}
+
+.hero-weather-cell {
+  width: 50%;
+  vertical-align: middle;
+  padding-left: 16px;
+  border-left: 1px solid #1e2d45;
+}
+
+.brand-line {
+  font-size: 12px;
+  color: #8a9bb5;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-name {
+  color: #d8e2f0;
+  font-weight: bold;
+  letter-spacing: 0.2px;
+}
+
+.meta-sep {
+  margin: 0 6px;
+  color: #4b5d78;
+}
+
+.demo-label {
+  color: #f5b942;
+  font-weight: bold;
+  letter-spacing: 0.3px;
+}
+
+.live-label {
+  color: #4ade80;
+  font-weight: bold;
+}
+
+.sync-text {
+  color: #8a9bb5;
+}
+
+.clock-row {
+  line-height: 1;
+  margin: 2px 0 4px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.clock-hm {
+  font-size: 62px;
+  font-weight: bold;
+  color: #f8fafc;
+  letter-spacing: -1px;
+}
+
+.clock-sec {
+  font-size: 26px;
+  font-weight: normal;
+  color: #7d91ad;
+  margin-left: 4px;
+}
+
+.date-line {
+  font-size: 17px;
+  color: #c2d0e3;
+  font-weight: normal;
+}
+
+/* Aktuální počasí v horní části */
+.weather-top-table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+
+.weather-icon-cell {
+  width: 68px;
+  vertical-align: middle;
+  padding-right: 12px;
+}
+
+.weather-main-cell {
+  vertical-align: middle;
+}
+
+.weather-temp-line {
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-temp-value {
+  font-size: 46px;
+  font-weight: bold;
+  color: #f8fafc;
+}
+
+.weather-temp-unit {
+  font-size: 22px;
+  font-weight: normal;
+  color: #8fa4c2;
+  margin-left: 3px;
+}
+
+.weather-desc-line {
+  margin-top: 2px;
+  font-size: 15px;
+  color: #d0dceb;
+}
+
+.weather-feels {
+  color: #8a9bb5;
+  font-size: 13px;
+}
+
+.weather-metrics-bar {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #1e2d45;
+  font-size: 13px;
+  color: #9cb0cc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.weather-metric-val {
+  color: #e2eaf5;
+  font-weight: bold;
+}
+
+/* ==========================================================================
+   ZÁHLAVÍ SEKCÍ
+   ========================================================================== */
+
+.section-header-table {
+  display: table;
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.section-title-cell {
+  vertical-align: middle;
+}
+
+.section-meta-cell {
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.section-title {
+  font-size: 13px;
+  font-weight: bold;
+  color: #9cb0cc;
+  letter-spacing: 0.3px;
+}
+
+.section-meta {
+  font-size: 12px;
+  color: #7d91ad;
+  margin-right: 10px;
+}
+
+.btn-refresh {
+  display: inline-block;
+  min-height: 32px;
+  padding: 5px 14px;
+  background-color: #1a2942;
+  color: #d8e4f5;
+  border: 1px solid #2e4366;
+  -webkit-border-radius: 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: bold;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.btn-refresh:active {
+  background-color: #263c5e;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.btn-refresh-busy {
+  color: #8a9bb5;
+  border-color: #23344f;
+}
+
+/* ==========================================================================
+   PROSTŘEDNÍ ČÁST: Teplotní a vlhkostní čidla (dynamická mřížka)
+   ========================================================================== */
+
+.sensors-row {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin-bottom: 10px;
+}
+
+.sensors-row-last {
+  margin-bottom: 0;
+}
+
+.sensor-col {
+  display: table-cell;
+  vertical-align: top;
+  padding-right: 12px;
+}
+
+.sensor-col-last {
+  padding-right: 0;
+}
+
+.sensor-card {
+  background-color: #131e30;
+  border: 1px solid #23344f;
+  -webkit-border-radius: 10px;
+  border-radius: 10px;
+  padding: 13px 15px 11px 15px;
+}
+
+.sensor-card-offline {
+  background-color: #101827;
+  border-color: #1d2b40;
+}
+
+.sensor-card-alert {
+  border-color: #b45309;
+}
+
+.sensor-top-table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+
+.sensor-name-cell {
+  vertical-align: middle;
+}
+
+.sensor-status-cell {
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sensor-name {
+  font-size: 15px;
+  font-weight: bold;
+  color: #eef4fc;
+}
+
+.sensor-card-offline .sensor-name {
+  color: #9cb0cc;
+}
+
+.status-text-online {
+  font-size: 12px;
+  font-weight: bold;
+  color: #4ade80;
+}
+
+.status-text-offline {
+  font-size: 12px;
+  font-weight: bold;
+  color: #f87171;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  -webkit-border-radius: 4px;
+  border-radius: 4px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.status-dot-online {
+  background-color: #22c55e;
+}
+
+.status-dot-offline {
+  background-color: #ef4444;
+}
+
+.sensor-metrics-table {
+  display: table;
+  width: 100%;
+  margin: 10px 0 11px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.sensor-temp-cell {
+  vertical-align: bottom;
+}
+
+.sensor-hum-cell {
+  vertical-align: bottom;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sensor-temp-val {
+  font-size: 38px;
+  font-weight: bold;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.sensor-temp-unit {
+  font-size: 18px;
+  font-weight: normal;
+  color: #8fa4c2;
+  margin-left: 2px;
+}
+
+.sensor-hum-label {
+  display: block;
+  font-size: 11px;
+  color: #7d91ad;
+  margin-bottom: 2px;
+}
+
+.sensor-hum-val {
+  font-size: 22px;
+  font-weight: bold;
+  line-height: 1;
+  color: #38bdf8;
+}
+
+.sensor-val-muted {
+  color: #556680;
+}
+
+.sensor-footer-table {
+  display: table;
+  width: 100%;
+  border-top: 1px solid #1e2d45;
+  padding-top: 8px;
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.sensor-battery-cell {
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.sensor-updated-cell {
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.battery-icon-wrap {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 5px;
+  line-height: 1;
+}
+
+.battery-low {
+  color: #f87171;
+  font-weight: bold;
+}
+
+.sensor-alert-line {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #fbbf24;
+  font-weight: bold;
+}
+
+/* ==========================================================================
+   DOLNÍ ČÁST: Předpověď počasí a Ovládání domácnosti (stejná šířka i výška)
+   ========================================================================== */
+
+.bottom-table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.bottom-left-cell,
+.bottom-right-cell {
+  width: auto;
+  vertical-align: top;
+}
+
+.bottom-spacer-cell {
+  width: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.bottom-card {
+  padding: 13px 16px 14px 16px;
+}
+
+.card-header-table {
+  display: table;
+  width: 100%;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #1e2d45;
+}
+
+.card-title-cell {
+  vertical-align: middle;
+}
+
+.card-meta-cell {
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.card-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #eef4fc;
+}
+
+.card-meta {
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+/* Předpověď na více dní */
+.forecast-grid {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.forecast-day-cell {
+  display: table-cell;
+  vertical-align: top;
+  text-align: center;
+  padding: 6px 6px 4px 6px;
+  border-right: 1px solid #1c2a40;
+}
+
+.forecast-day-cell-last {
+  border-right: none;
+}
+
+.forecast-day-name {
+  font-size: 13px;
+  font-weight: bold;
+  color: #e2eaf5;
+}
+
+.forecast-day-date {
+  font-size: 11px;
+  color: #7d91ad;
+  margin-bottom: 6px;
+}
+
+.forecast-icon-wrap {
+  height: 34px;
+  line-height: 34px;
+  margin: 2px 0 4px 0;
+}
+
+.forecast-cond {
+  font-size: 11px;
+  color: #9cb0cc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 6px;
+}
+
+.forecast-temps {
+  font-size: 15px;
+  font-weight: bold;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
+}
+
+.forecast-temp-min {
+  color: #7d91ad;
+  font-weight: normal;
+}
+
+.forecast-extra {
+  font-size: 11px;
+  color: #8a9bb5;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-rain {
+  color: #7dd3fc;
+}
+
+/* Ovládání domácích zařízení */
+.device-notice {
+  background-color: #1f2636;
+  border: 1px solid #8a6423;
+  color: #fde68a;
+  -webkit-border-radius: 6px;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  margin-bottom: 10px;
+}
+
+.device-notice-error {
+  border-color: #991b1b;
+  color: #fecaca;
+}
+
+.device-row {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+  padding: 12px 14px;
+  background-color: #0f1827;
+  border: 1px solid #1f304a;
+  -webkit-border-radius: 8px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.device-row-last {
+  margin-bottom: 0;
+}
+
+.device-icon-cell {
+  width: 38px;
+  vertical-align: middle;
+  padding-right: 10px;
+}
+
+.device-info-cell {
+  vertical-align: middle;
+  padding-right: 10px;
+}
+
+.device-action-cell {
+  width: 118px;
+  vertical-align: middle;
+  text-align: right;
+}
+
+.device-name {
+  font-size: 15px;
+  font-weight: bold;
+  color: #eef4fc;
+}
+
+.device-state-line {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #8a9bb5;
+}
+
+.device-state-off {
+  color: #94a3b8;
+  font-weight: bold;
+}
+
+.device-state-on {
+  color: #4ade80;
+  font-weight: bold;
+}
+
+.device-state-offline {
+  color: #f87171;
+  font-weight: bold;
+}
+
+.btn-device-toggle {
+  display: inline-block;
+  width: 108px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  background-color: #192942;
+  color: #dce7f7;
+  border: 1px solid #30476b;
+  -webkit-border-radius: 7px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.btn-device-toggle:active {
+  background-color: #243b5e;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.btn-device-on {
+  background-color: #143628;
+  border-color: #22c55e;
+  color: #dcfce7;
+}
+
+.btn-device-demo {
+  border-style: dashed;
+  border-color: #455c80;
+}
+
+/* Zpráva při vypnutém JS */
+.noscript-banner {
+  margin: 16px;
+  padding: 14px;
+  background-color: #3b1d1d;
+  border: 1px solid #ef4444;
+  color: #fee2e2;
+  font-size: 14px;
+}
+
+/* ==========================================================================
+   HLAVNÍ DOTYKOVÁ NAVIGACE (Přehled | Klimatizace | Topení)
+   ========================================================================== */
+
+.nav-bar {
+  background-color: #111b2c;
+  padding: 6px 14px;
+  margin-bottom: 10px;
+}
+
+.nav-table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+}
+
+.nav-brand-cell {
+  width: 24%;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.nav-brand-title {
+  font-size: 15px;
+  font-weight: bold;
+  color: #eef4fc;
+  letter-spacing: 0.2px;
+}
+
+.nav-tabs-cell {
+  width: 52%;
+  vertical-align: middle;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.nav-status-cell {
+  width: 24%;
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.nav-clock {
+  color: #d8e4f5;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-tab {
+  display: inline-block;
+  min-height: 40px;
+  padding: 8px 20px;
+  margin: 0 4px;
+  background-color: #162338;
+  color: #a9bdd6;
+  border: 1px solid #263a59;
+  -webkit-border-radius: 7px;
+  border-radius: 7px;
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.nav-tab:active {
+  background-color: #213657;
+  color: #ffffff;
+}
+
+.nav-tab-active {
+  background-color: #1d3961;
+  color: #ffffff;
+  border-color: #38bdf8;
+}
+
+.page-header-bar {
+  margin-bottom: 10px;
+}
+
+.page-heading {
+  font-size: 17px;
+  font-weight: bold;
+  color: #f1f5f9;
+}
+
+.page-provider {
+  font-size: 13px;
+  font-weight: normal;
+  color: #8a9bb5;
+}
+
+.status-dot-standby {
+  background-color: #64748b;
+}
+
+/* ==========================================================================
+   STRÁNKA KLIMATIZACE – EWPE Smart (3 karty v horizontální řadě)
+   ========================================================================== */
+
+.climate-row {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin-bottom: 12px;
+}
+
+.climate-row-last {
+  margin-bottom: 0;
+}
+
+.climate-col {
+  display: table-cell;
+  vertical-align: top;
+  padding-right: 12px;
+}
+
+.climate-col-last {
+  padding-right: 0;
+}
+
+.climate-card {
+  padding: 13px 14px 14px 14px;
+}
+
+.climate-card-offline {
+  background-color: #101827;
+  border-color: #1d2b40;
+}
+
+.climate-header-table {
+  display: table;
+  width: 100%;
+  table-layout: auto;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #1e2d45;
+}
+
+.climate-icon-cell {
+  width: 30px;
+  vertical-align: middle;
+  padding-right: 8px;
+}
+
+.climate-title-cell {
+  vertical-align: middle;
+}
+
+.climate-status-cell {
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.climate-name {
+  font-size: 15px;
+  font-weight: bold;
+  color: #eef4fc;
+}
+
+.climate-sub {
+  font-size: 11px;
+  color: #7d91ad;
+  margin-top: 1px;
+}
+
+.climate-current-line {
+  font-size: 12px;
+  color: #8a9bb5;
+  margin-top: 9px;
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.climate-current-val {
+  color: #e2eaf5;
+  font-weight: bold;
+}
+
+.climate-current-na {
+  color: #64748b;
+}
+
+.climate-temp-control {
+  background-color: #0f1827;
+  border: 1px solid #1f304a;
+  -webkit-border-radius: 8px;
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.temp-stepper-table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.stepper-btn-cell {
+  width: 50px;
+  vertical-align: middle;
+}
+
+.stepper-btn-right {
+  text-align: right;
+}
+
+.stepper-val-cell {
+  vertical-align: middle;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper-label {
+  font-size: 11px;
+  color: #7d91ad;
+  margin-bottom: 1px;
+}
+
+.stepper-value {
+  font-size: 32px;
+  font-weight: bold;
+  line-height: 1.05;
+  color: #f8fafc;
+}
+
+.stepper-unit {
+  font-size: 16px;
+  font-weight: normal;
+  color: #8fa4c2;
+  margin-left: 2px;
+}
+
+.btn-stepper {
+  display: inline-block;
+  width: 46px;
+  height: 46px;
+  line-height: 42px;
+  padding: 0;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  background-color: #192942;
+  color: #eef4fc;
+  border: 1px solid #31496e;
+  -webkit-border-radius: 7px;
+  border-radius: 7px;
+}
+
+.btn-stepper:active {
+  background-color: #253e63;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.climate-block {
+  margin-bottom: 10px;
+}
+
+.control-label {
+  font-size: 11px;
+  color: #8a9bb5;
+  margin-bottom: 5px;
+}
+
+.seg-grid {
+  width: 100%;
+}
+
+.seg-row {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin-bottom: 5px;
+}
+
+.seg-cell {
+  display: table-cell;
+  padding-right: 5px;
+}
+
+.seg-cell-last {
+  padding-right: 0;
+}
+
+.seg-btn {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 4px;
+  background-color: #0f1827;
+  color: #9cb0cc;
+  border: 1px solid #22344f;
+  -webkit-border-radius: 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: bold;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.seg-btn-compact {
+  font-size: 11px;
+  padding: 6px 2px;
+}
+
+.seg-btn:active {
+  background-color: #223759;
+  color: #ffffff;
+}
+
+.seg-btn-active {
+  background-color: #1a3559;
+  color: #ffffff;
+  border-color: #38bdf8;
+}
+
+.climate-footer {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #1e2d45;
+}
+
+.btn-climate-power {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  background-color: #192942;
+  color: #dce7f7;
+  border: 1px solid #30476b;
+  -webkit-border-radius: 7px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.btn-climate-power:active {
+  background-color: #243b5e;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   STRÁNKA TOPENÍ – Smart Life (pokojový termostat a plynový kotel)
+   ========================================================================== */
+
+.heating-layout-table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.heating-left-cell,
+.heating-right-cell {
+  width: auto;
+  vertical-align: top;
+}
+
+.heating-spacer-cell {
+  width: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+
+.heating-card {
+  padding: 14px 16px 15px 16px;
+}
+
+.boiler-status-bar {
+  background-color: #0f1827;
+  border: 1px solid #1f304a;
+  -webkit-border-radius: 8px;
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.boiler-icon-cell {
+  width: 34px;
+  vertical-align: middle;
+  padding-right: 8px;
+}
+
+.boiler-text-cell {
+  vertical-align: middle;
+}
+
+.boiler-mode-cell {
+  vertical-align: middle;
+  text-align: right;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.boiler-label {
+  font-size: 11px;
+  color: #7d91ad;
+}
+
+.boiler-state {
+  font-size: 14px;
+  font-weight: bold;
+  margin-top: 1px;
+}
+
+.heating-active-text {
+  color: #fbbf24;
+}
+
+.boiler-mode-label {
+  color: #7d91ad;
+}
+
+.boiler-mode-val {
+  color: #e2eaf5;
+  font-weight: bold;
+}
+
+.thermostat-temps-table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin-bottom: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.thermo-metric-col {
+  vertical-align: top;
+}
+
+.thermo-metric-col-left {
+  padding-right: 10px;
+}
+
+.thermo-metric-box {
+  padding: 12px 14px;
+  background-color: #0f1827;
+  border: 1px solid #1f304a;
+  -webkit-border-radius: 8px;
+  border-radius: 8px;
+}
+
+.thermo-metric-label {
+  font-size: 12px;
+  color: #8a9bb5;
+  margin-bottom: 4px;
+}
+
+.thermo-metric-val {
+  font-size: 42px;
+  font-weight: bold;
+  line-height: 1;
+  color: #f8fafc;
+}
+
+.thermo-target-val {
+  color: #38bdf8;
+}
+
+.thermo-metric-unit {
+  font-size: 20px;
+  font-weight: normal;
+  color: #8fa4c2;
+  margin-left: 3px;
+}
+
+.thermostat-stepper-wrap {
+  margin-bottom: 12px;
+}
+
+.stepper-wide-btn-cell {
+  width: 48%;
+  vertical-align: middle;
+}
+
+.stepper-spacer-cell {
+  width: 4%;
+}
+
+.btn-stepper-wide {
+  width: 100%;
+  height: 50px;
+  line-height: 46px;
+  font-size: 18px;
+}
+
+.thermostat-actions-table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.thermo-action-cell {
+  vertical-align: middle;
+}
+
+.thermo-action-left {
+  padding-right: 10px;
+}
+
+.btn-heating-action {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: bold;
+  text-align: center;
+  background-color: #192942;
+  color: #dce7f7;
+  border: 1px solid #30476b;
+  -webkit-border-radius: 7px;
+  border-radius: 7px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.btn-heating-action:active {
+  background-color: #243b5e;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+.btn-heating-auto-active {
+  background-color: #1a3559;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+/* Časový rozvrh vytápění */
+.schedule-tabs-table {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  margin-bottom: 10px;
+}
+
+.schedule-tab-cell {
+  vertical-align: middle;
+}
+
+.schedule-tab-left {
+  padding-right: 8px;
+}
+
+.schedule-list {
+  background-color: #0f1827;
+  border: 1px solid #1f304a;
+  -webkit-border-radius: 8px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.schedule-row {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  padding: 10px 12px;
+  border-bottom: 1px solid #1c2a40;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-row-last {
+  border-bottom: none;
+}
+
+.schedule-row-active {
+  background-color: #172a45;
+}
+
+.schedule-time-cell {
+  width: 38%;
+  color: #cbd5e1;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.schedule-label-cell {
+  width: 38%;
+  color: #9cb0cc;
+}
+
+.schedule-now-tag {
+  color: #38bdf8;
+  font-weight: bold;
+  font-size: 11px;
+}
+
+.schedule-temp-cell {
+  width: 24%;
+  text-align: right;
+  color: #f8fafc;
+  font-weight: bold;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.schedule-footer {
+  margin-top: 2px;
+}
+
+/* ==========================================================================
+   RESPONZIVNÍ ÚPRAVY PRO RŮZNÉ 7" TABLETY (800x480, 1024x600, 1280x800)
+   ========================================================================== */
+
+/* Kompaktní 7" tablety 800x480 landscape */
+@media screen and (max-width: 880px) {
+  .panel-shell {
+    padding: 8px 10px 10px 10px;
+  }
+
+  .nav-bar {
+    padding: 5px 10px;
+    margin-bottom: 8px;
+  }
+
+  .nav-brand-title {
+    font-size: 13px;
+  }
+
+  .nav-tab {
+    min-height: 36px;
+    padding: 6px 13px;
+    font-size: 13px;
+    margin: 0 2px;
+  }
+
+  .hero-card {
+    padding: 10px 14px;
+  }
+
+  .clock-hm {
+    font-size: 48px;
+  }
+
+  .clock-sec {
+    font-size: 20px;
+  }
+
+  .date-line {
+    font-size: 14px;
+  }
+
+  .weather-temp-value {
+    font-size: 36px;
+  }
+
+  .weather-temp-unit {
+    font-size: 18px;
+  }
+
+  .weather-desc-line {
+    font-size: 13px;
+  }
+
+  .weather-metrics-bar {
+    font-size: 12px;
+    margin-top: 6px;
+    padding-top: 6px;
+  }
+
+  .sensor-card {
+    padding: 10px 11px 9px 11px;
+  }
+
+  .sensor-temp-val {
+    font-size: 30px;
+  }
+
+  .sensor-temp-unit {
+    font-size: 15px;
+  }
+
+  .sensor-hum-val {
+    font-size: 18px;
+  }
+
+  .bottom-card {
+    padding: 10px 12px;
+    min-height: 170px;
+  }
+
+  .btn-device-toggle {
+    width: 94px;
+    min-height: 40px;
+    font-size: 12px;
+  }
+
+  .climate-card {
+    padding: 10px 10px 11px 10px;
+  }
+
+  .stepper-value {
+    font-size: 26px;
+  }
+
+  .btn-stepper {
+    width: 40px;
+    height: 40px;
+    line-height: 36px;
+    font-size: 20px;
+  }
+
+  .thermo-metric-val {
+    font-size: 34px;
+  }
+
+  .btn-stepper-wide {
+    height: 44px;
+    line-height: 40px;
+    font-size: 16px;
+  }
+}
+
+/* Úzká obrazovka (např. při otočení na výšku) */
+@media screen and (max-width: 640px) {
+  .table-row,
+  .sensors-row,
+  .bottom-table,
+  .climate-row,
+  .heating-layout-table,
+  .nav-table {
+    display: block;
+    width: 100%;
+  }
+
+  .nav-brand-cell,
+  .nav-tabs-cell,
+  .nav-status-cell,
+  .hero-clock-cell,
+  .hero-weather-cell,
+  .sensor-col,
+  .climate-col {
+    display: block;
+    width: 100%;
+    padding: 0;
+    border-left: none;
+  }
+
+  .bottom-left-cell,
+  .bottom-right-cell,
+  .heating-left-cell,
+  .heating-right-cell {
+    display: block;
+    width: 100%;
+  }
+
+  .bottom-spacer-cell,
+  .heating-spacer-cell {
+    display: none;
+  }
+
+  .nav-brand-cell {
+    margin-bottom: 6px;
+    text-align: center;
+  }
+
+  .nav-status-cell {
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  .hero-weather-cell {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #1e2d45;
+  }
+
+  .sensor-col,
+  .climate-col {
+    margin-bottom: 10px;
+  }
+
+  .bottom-left-cell,
+  .heating-left-cell {
+    margin-bottom: 12px;
+  }
+}

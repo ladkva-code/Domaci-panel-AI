@@ -1,0 +1,59 @@
+# Technický deník – Domácí panel
+**Datum:** 20. 11. 2026
+
+## 1. Co jsme dnes udělali
+
+### Příprava projektu
+- Projekt `Domaci-panel` je uložený v `C:\Projekty\Domaci-panel`.
+- Rozbalili jsme zdrojové soubory z archivu `domácí-panel.zip`.
+- Vyřešili jsme konflikt závislostí mezi Vite a esbuild úpravou verze esbuild.
+- Příkaz `npm install` následně proběhl úspěšně.
+- Instalováno 184 balíčků, audit nalezl 0 zranitelností.
+
+### Spuštění a kontrola panelu
+- Spustili jsme aplikaci pomocí `npm run dev`.
+- Panel se úspěšně zobrazil v prohlížeči.
+- Prohlédli jsme vzhled a rozložení jednotlivých částí.
+
+### Současné části panelu
+- Digitální hodiny a datum.
+- Aktuální počasí.
+- Tři teplotní a vlhkostní senzory.
+- Čtyřdenní předpověď počasí.
+- Grafické ovládání zásuvky.
+- Grafické ovládání světel v pergole.
+
+**Poznámka:** Panel zatím používá DEMO data. Ovládací tlačítka ještě nejsou propojena se skutečnými zařízeními eWeLink.
+
+## 2. Úprava šířky panelu
+
+- Prohlédli jsme soubor `public/css/panel.css`.
+- Našli jsme nastavení maximální šířky 1280 px.
+- Dočasně jsme maximální šířku odstranili, takže se panel roztáhl přes celou obrazovku.
+- Rozhodli jsme se, že na běžném počítači není potřeba využívat celou šířku monitoru.
+- Doporučili jsme vrátit původní nastavení `max-width: 1280px`.
+
+Stav vrácení původní hodnoty je potřeba při příštím pokračování ověřit.
+
+## 3. Co budeme dělat příště
+
+1. Dokončit vzhled a rozměry panelu pro počítač.
+2. Ověřit zobrazení na starém 7" tabletu s Androidem 4.1.2 v horizontální poloze.
+3. Připravit skutečná data z teplotních a vlhkostních senzorů eWeLink.
+4. Vyřešit zobrazování aktuálního počasí a předpovědi pro domácí lokalitu.
+5. Připravit skutečné ovládání zásuvky a světel v pergole.
+6. Prověřit možnosti provozování panelu na Synology DS416j.
+7. Připravit automatické spouštění panelu po zapnutí tabletu.
+
+## 4. Důležité zásady projektu
+
+- Zachovat jednoduché HTML, CSS a JavaScript.
+- Myslet na omezené možnosti starého Androidu 4.1.2.
+- Nepoužívat zbytečně náročné knihovny a moderní funkce, které starý prohlížeč nepodporuje.
+- Panel bude mít tmavý vzhled a bude určený především pro horizontální zobrazení na 7" tabletu.
+- Zatím pracujeme pouze s testovacími DEMO daty.
+
+**Stav projektu na konci dne:** Aplikace se úspěšně spouští na počítači. Základní vzhled a rozložení jsou připravené. Nyní nás čeká ověření na tabletu a postupné připojení skutečných zařízení.
+
+---
+*Konec deníku – pokračování příště.*
