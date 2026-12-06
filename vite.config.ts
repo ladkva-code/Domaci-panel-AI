@@ -1,4 +1,4 @@
-import tailwindcss from '@tailwindcss/vite';
+﻿import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
@@ -35,14 +35,16 @@ export default defineConfig(() => {
     },
     
 server: {
+  port: 3005,
+  strictPort: true,
   // HMR is disabled in AI Studio via DISABLE_HMR env var.
   hmr: process.env.DISABLE_HMR !== 'true',
   watch: process.env.DISABLE_HMR === 'true' ? null : {},
 
-  // Propojení panelu s backendem Home Assistant
+  // PropojenĂ­ panelu s backendem Home Assistant
   proxy: {
     '/api': {
-      target: 'http://127.0.0.1:3001',
+      target: 'http://127.0.0.1:3004',
       changeOrigin: true
     }
   }
@@ -50,3 +52,5 @@ server: {
 
   };
 });
+
+

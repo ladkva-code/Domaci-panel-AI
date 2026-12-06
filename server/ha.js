@@ -3,6 +3,11 @@ import express from 'express';
 import dotenv from 'dotenv';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Readable } from 'node:stream';
+import {
+  loadHeatingSchedule,
+  updateHeatingSchedule
+} from './heating-schedule.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -141,7 +146,7 @@ app.get('/api/ha/thermostat', async (req, res) => {
         mode: a.preset_mode || 'auto',
         controlReady: online,
         isDemo: false,
-        schedule: null,
+        schedule: loadHeatingSchedule(),
         correction: numericState(correctionEntity),
         childLock: childLockEntity.state === 'on',
         availableModes: a.hvac_modes || [],
@@ -157,6 +162,62 @@ app.get('/api/ha/thermostat', async (req, res) => {
 
     res.status(502).json({
       error: 'Nepodařilo se načíst pokojový termostat z Home Assistantu.'
+    });
+  }
+});
+
+// Evidenční časový rozvrh vytápění Domácího panelu (nezávislý na Smart Life / HA)
+app.get('/api/ha/thermostat/schedule', (req, res) => {
+  try {
+    const schedule = loadHeatingSchedule();
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      schedule: schedule
+    });
+  } catch (error) {
+    console.error('Chyba načítání rozvrhu vytápění:', error.message);
+    res.status(500).json({
+      ok: false,
+      error: 'Nepodařilo se načíst uložený časový rozvrh vytápění.'
+    });
+  }
+});
+
+// Uložení vybraného profilu a/nebo časových bloků rozvrhu pouze na serveru panelu.
+// Nikdy neodesílá žádný příkaz do Home Assistantu ani termostatu Smart Life.
+app.post('/api/ha/thermostat/schedule', (req, res) => {
+  try {
+    const saved = updateHeatingSchedule(req.body);
+    const profileLabel = saved.activeProfile === 'weekend'
+      ? 'Víkend (So–Ne)'
+      : 'Pracovní dny (Po–Pá)';
+    const editedBlocks = !!(
+      req.body &&
+      (req.body.weekdays !== undefined ||
+        req.body.weekend !== undefined ||
+        req.body.slotUpdate !== undefined ||
+        req.body.slotAdd !== undefined ||
+        req.body.slotDelete !== undefined)
+    );
+
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      success: true,
+      schedule: saved,
+      message: editedBlocks
+        ? 'Týdenní rozvrh vytápění byl uložen v panelu. Automatický režim Smart Life zůstal beze změny.'
+        : 'Rozvrh „' + profileLabel + '“ byl uložen v panelu. Automatický režim Smart Life zůstal beze změny.'
+    });
+  } catch (error) {
+    const statusCode = error && error.statusCode ? error.statusCode : 500;
+    console.error('Chyba ukládání rozvrhu vytápění:', error.message);
+    res.status(statusCode).json({
+      ok: false,
+      error: statusCode < 500
+        ? error.message
+        : 'Nepodařilo se uložit časový rozvrh vytápění na server.'
     });
   }
 });
@@ -717,6 +778,53 @@ app.get('/api/weather', async (req, res) => {
   }
 });
 
-app.listen(3001, '0.0.0.0', () => {
-  console.log('Domácí panel server běží na portu 3001');
+
+// Živý obraz kamery zahrada z Home Assistantu
+const CAMERA_ENTITIES = {
+  garden: 'camera.pracovna_kamera_zahrada_profile_000'
+};
+
+app.get('/api/ha/camera/:cameraId/stream', async (req, res) => {
+  const entityId = CAMERA_ENTITIES[req.params.cameraId];
+
+  if (!entityId) {
+    return res.status(404).json({ error: 'Neznámá kamera.' });
+  }
+
+  try {
+    const response = await fetch(
+      HA_URL + '/api/camera_proxy_stream/' + encodeURIComponent(entityId),
+      { headers: { Authorization: 'Bearer ' + HA_TOKEN } }
+    );
+
+    if (!response.ok || !response.body) {
+      return res.status(response.status || 502).json({
+        error: 'Home Assistant neposkytl obraz kamery.'
+      });
+    }
+
+    res.status(200);
+    res.set({
+      'Content-Type': response.headers.get('content-type') || 'multipart/x-mixed-replace',
+      'Cache-Control': 'no-store, no-cache',
+      'X-Accel-Buffering': 'no'
+    });
+
+    const stream = Readable.fromWeb(response.body);
+    res.on('close', () => {
+      if (!stream.destroyed) stream.destroy();
+    });
+    stream.pipe(res);
+
+  } catch (error) {
+    console.error('Chyba obrazu kamery:', error.message);
+    if (!res.headersSent) {
+      res.status(502).json({ error: 'Nepodařilo se načíst obraz kamery.' });
+    }
+  }
 });
+
+app.listen(3004, '0.0.0.0', () => {
+  console.log('Domácí panel server běží na portu 3004');
+});
+

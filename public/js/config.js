@@ -93,6 +93,40 @@
       heatingStepC: 0.5
     },
 
+    /* Připravené sloty pro venkovní kamery na stránce Topení + kamery */
+    cameras: [
+      {
+        id: 'cam-vchod',
+        name: 'Kamera vchod',
+        location: 'Venkovní kamera u vchodu',
+        configured: true,
+        online: false,
+        streamUrl: '',
+        snapshotUrl: '',
+        supportsRecording: false
+      },
+      {
+        id: 'cam-zahrada',
+        name: 'Kamera zahrada',
+        location: 'Venkovní kamera na zahradě',
+        configured: true,
+        online: false,
+        streamUrl: '',
+        snapshotUrl: '',
+        supportsRecording: false
+      },
+      {
+        id: 'cam-nahradni',
+        name: 'Kamera (náhradní)',
+        location: 'Volná pozice pro další kameru',
+        configured: false,
+        online: false,
+        streamUrl: '',
+        snapshotUrl: '',
+        supportsRecording: false
+      }
+    ],
+
     /* Připravené příznaky pro budoucí rozšiřující moduly */
     extensions: {
       alertsEnabled: true,

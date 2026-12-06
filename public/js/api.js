@@ -53,7 +53,16 @@
           finish(new Error('Neplatná JSON odpověď ze serveru.'), null);
         }
       } else {
-        finish(new Error('Chyba komunikace se serverem (HTTP ' + xhr.status + ').'), null);
+        var serverMsg = '';
+        try {
+          var errBody = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+          if (errBody && (errBody.error || errBody.message)) {
+            serverMsg = errBody.error || errBody.message;
+          }
+        } catch (errParse) {
+          serverMsg = '';
+        }
+        finish(new Error(serverMsg || ('Chyba komunikace se serverem (HTTP ' + xhr.status + ').')), null);
       }
     };
 
@@ -133,21 +142,31 @@ requestJson('GET', '/api/ha/devices', null, function (devicesErr, devicesData) {
       }
     }
 
-        // Skutečný pokojový termostat z Home Assistantu.
+    // Skutečný pokojový termostat z Home Assistantu (včetně evidenčního rozvrhu ze serveru).
     requestJson('GET', '/api/ha/thermostat', null, function (heatingErr, heatingData) {
       if (!heatingErr && heatingData && heatingData.thermostat) {
-
-        // Zachováme zatím původní časový rozvrh.
         var oldHeating = snapshot.heating;
-        if (oldHeating && oldHeating.thermostat) {
-          heatingData.thermostat.schedule =
-            oldHeating.thermostat.schedule;
+        var hasServerSchedule = !!(
+          heatingData.thermostat.schedule &&
+          (heatingData.thermostat.schedule.weekdays || heatingData.thermostat.schedule.weekend)
+        );
+
+        if (!hasServerSchedule && oldHeating && oldHeating.thermostat && oldHeating.thermostat.schedule) {
+          heatingData.thermostat.schedule = oldHeating.thermostat.schedule;
         }
 
         snapshot.heating = heatingData;
+        callback(null, snapshot);
+        return;
       }
 
-      callback(null, snapshot);
+      // Při výpadku HA zkusíme načíst alespoň samostatně uložený evidenční rozvrh ze serveru.
+      requestJson('GET', '/api/ha/thermostat/schedule', null, function (schedErr, schedData) {
+        if (!schedErr && schedData && schedData.schedule && snapshot.heating && snapshot.heating.thermostat) {
+          snapshot.heating.thermostat.schedule = schedData.schedule;
+        }
+        callback(null, snapshot);
+      });
     });
   });
 });
@@ -375,6 +394,28 @@ function sendHeatingCommand(thermostat, command, callback) {
 }
 
 
+  function fetchHeatingSchedule(callback) {
+    requestJson('GET', '/api/ha/thermostat/schedule', null, callback);
+  }
+
+  /* Evidenční uložení vybraného profilu / časových bloků na serveru panelu (bez volání termostatu) */
+  function saveHeatingSchedule(payload, callback) {
+    if (!payload || typeof payload !== 'object') {
+      callback(null, {
+        ok: false,
+        message: 'Chybí data pro uložení časového rozvrhu.'
+      });
+      return;
+    }
+
+    requestJson(
+      'POST',
+      '/api/ha/thermostat/schedule',
+      payload,
+      callback
+    );
+  }
+
   /* Připravené metody pro budoucí rozšíření (historie a spotřeba energie) */
   function fetchHistory(sensorId, rangeKey, callback) {
     var config = DomaciPanel.Config;
@@ -405,6 +446,8 @@ function sendHeatingCommand(thermostat, command, callback) {
     sendClimateCommand: sendClimateCommand,
     fetchHeatingData: fetchHeatingData,
     sendHeatingCommand: sendHeatingCommand,
+    fetchHeatingSchedule: fetchHeatingSchedule,
+    saveHeatingSchedule: saveHeatingSchedule,
     fetchHistory: fetchHistory,
     fetchEnergyOverview: fetchEnergyOverview,
 
@@ -418,7 +461,9 @@ function sendHeatingCommand(thermostat, command, callback) {
     },
     smartLife: {
       fetchThermostat: fetchHeatingData,
-      sendCommand: sendHeatingCommand
+      sendCommand: sendHeatingCommand,
+      fetchSchedule: fetchHeatingSchedule,
+      saveSchedule: saveHeatingSchedule
     }
   };
 

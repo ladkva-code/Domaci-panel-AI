@@ -11,7 +11,15 @@
   var state = {
     snapshot: null,
     activePage: 'overview',
-    scheduleTab: 'weekdays',
+    camerasState: {
+      cameras: [],
+      runtime: {}
+    },
+    cameraModal: {
+      open: false,
+      mode: 'fullscreen',
+      cameraId: null
+    },
     isLoading: false,
     clockTimerId: null,
     refreshTimerId: null
@@ -85,9 +93,14 @@
     return (DomaciPanel.Config && DomaciPanel.Config.defaultPage) || 'overview';
   }
 
-  function resolveDefaultScheduleTab() {
-    var day = new Date().getDay();
-    return (day === 0 || day === 6) ? 'weekend' : 'weekdays';
+  function initCamerasList() {
+    if (DomaciPanel.DemoData && typeof DomaciPanel.DemoData.getCamerasDemoData === 'function') {
+      state.camerasState.cameras = DomaciPanel.DemoData.getCamerasDemoData();
+    } else if (DomaciPanel.Config && DomaciPanel.Config.cameras) {
+      state.camerasState.cameras = DomaciPanel.Config.cameras.slice(0);
+    } else {
+      state.camerasState.cameras = [];
+    }
   }
 
   function switchPage(pageKey, updateHash) {
@@ -135,7 +148,9 @@
       }
 
       state.snapshot = snapshot;
-      DomaciPanel.UI.renderDashboard(snapshot, { scheduleTab: state.scheduleTab });
+      DomaciPanel.UI.renderDashboard(snapshot, {
+        camerasState: state.camerasState
+      });
     });
   }
 
@@ -239,24 +254,192 @@
     });
   }
 
-  function handleHeatingClick(event) {
-    var e = event || global.event;
-    var target = e.target || e.srcElement;
+  /* ========================================================================
+     OVLÁDÁNÍ KAMER NA STRÁNCE TOPENÍ + KAMERY (čistý ES5)
+     ======================================================================== */
+  function padTwoDigits(num) {
+    return num < 10 ? ('0' + num) : String(num);
+  }
 
-    /* Přepnutí zobrazení rozvrhu Pracovní dny / Víkend (pouze čtení v UI) */
-    var scheduleTabBtn = findAncestorWithAttr(target, 'data-schedule-tab');
-    console.log('KLIK NA ROZVRH:', target, scheduleTabBtn);
-    if (scheduleTabBtn) {
-      var nextTab = scheduleTabBtn.getAttribute('data-schedule-tab');
-      if (nextTab === 'weekdays' || nextTab === 'weekend') {
-        state.scheduleTab = nextTab;
-        if (state.snapshot && state.snapshot.heating) {
-          DomaciPanel.UI.renderHeating(state.snapshot.heating, state.scheduleTab);
-        }
+  function formatCurrentCameraStamp() {
+    var now = new Date();
+    return padTwoDigits(now.getDate()) + '.' +
+      padTwoDigits(now.getMonth() + 1) + '.' +
+      now.getFullYear() + '  ' +
+      padTwoDigits(now.getHours()) + ':' +
+      padTwoDigits(now.getMinutes()) + ':' +
+      padTwoDigits(now.getSeconds());
+  }
+
+  function findCameraById(cameraId) {
+    var list = state.camerasState.cameras || [];
+    var i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].id === cameraId) {
+        return list[i];
+      }
+    }
+    return null;
+  }
+
+  function ensureCameraRuntime(cameraId) {
+    if (!state.camerasState.runtime[cameraId]) {
+      state.camerasState.runtime[cameraId] = {
+        paused: false,
+        pausedAt: '',
+        recording: false
+      };
+    }
+    return state.camerasState.runtime[cameraId];
+  }
+
+  function rerenderHeatingAndCameraModal() {
+    if (state.snapshot && state.snapshot.heating) {
+      DomaciPanel.UI.renderHeating(state.snapshot.heating, state.camerasState);
+    }
+    if (state.cameraModal.open) {
+      DomaciPanel.UI.renderCameraModal(
+        state.cameraModal,
+        state.camerasState.cameras,
+        state.camerasState.runtime
+      );
+    }
+  }
+
+  function closeCameraModal() {
+    state.cameraModal.open = false;
+    state.cameraModal.cameraId = null;
+    DomaciPanel.UI.renderCameraModal(
+      state.cameraModal,
+      state.camerasState.cameras,
+      state.camerasState.runtime
+    );
+  }
+
+  function handleCameraAction(cameraId, action) {
+    var camera = findCameraById(cameraId);
+
+    if (action === 'addCamera') {
+      state.cameraModal.open = true;
+      state.cameraModal.mode = 'add';
+      state.cameraModal.cameraId = cameraId;
+      DomaciPanel.UI.renderCameraModal(
+        state.cameraModal,
+        state.camerasState.cameras,
+        state.camerasState.runtime
+      );
+      return;
+    }
+
+    if (!camera) {
+      return;
+    }
+
+    var runtime = ensureCameraRuntime(camera.id);
+
+    if (action === 'fullscreen') {
+      state.cameraModal.open = true;
+      state.cameraModal.mode = 'fullscreen';
+      state.cameraModal.cameraId = camera.id;
+      DomaciPanel.UI.renderCameraModal(
+        state.cameraModal,
+        state.camerasState.cameras,
+        state.camerasState.runtime
+      );
+      return;
+    }
+
+    if (action === 'togglePause') {
+      runtime.paused = !runtime.paused;
+      runtime.pausedAt = runtime.paused ? formatCurrentCameraStamp() : '';
+      rerenderHeatingAndCameraModal();
+      DomaciPanel.UI.showHeatingNotice(
+        camera.name + ': ' + (runtime.paused ? 'obraz pozastaven.' : 'obnoven živý náhled.'),
+        false
+      );
+      return;
+    }
+
+    if (action === 'snapshot') {
+      if (camera.snapshotUrl && camera.online) {
+        var link = document.createElement('a');
+        link.href = camera.snapshotUrl;
+        link.setAttribute('download', camera.id + '-snimek.jpg');
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        DomaciPanel.UI.showHeatingNotice(
+          camera.name + ': pořízen snímek z kamery.',
+          false
+        );
+      } else {
+        DomaciPanel.UI.showHeatingNotice(
+          camera.name + ': pořízení snímku bude dostupné po připojení živého obrazu kamery.',
+          false
+        );
       }
       return;
     }
 
+    if (action === 'toggleRecord') {
+      if (!camera.supportsRecording) {
+        DomaciPanel.UI.showHeatingNotice(
+          camera.name + ': nahrávání není u této kamery aktivováno (bude dostupné po připojení podporované kamery).',
+          false
+        );
+        return;
+      }
+      runtime.recording = !runtime.recording;
+      rerenderHeatingAndCameraModal();
+      DomaciPanel.UI.showHeatingNotice(
+        camera.name + ': ' + (runtime.recording ? 'nahrávání spuštěno.' : 'nahrávání zastaveno.'),
+        false
+      );
+    }
+  }
+
+  function handleCameraModalClick(event) {
+    if (!state.cameraModal.open) {
+      return;
+    }
+    var e = event || global.event;
+    var target = e.target || e.srcElement;
+
+    if (target && target.id === 'camera-modal-container') {
+      closeCameraModal();
+      return;
+    }
+
+    var closeBtn = findAncestorWithAttr(target, 'data-camera-modal-action');
+    if (closeBtn && closeBtn.getAttribute('data-camera-modal-action') === 'close') {
+      closeCameraModal();
+      return;
+    }
+
+    var camBtn = findAncestorWithAttr(target, 'data-camera-action');
+    if (camBtn) {
+      handleCameraAction(
+        camBtn.getAttribute('data-camera-id'),
+        camBtn.getAttribute('data-camera-action')
+      );
+    }
+  }
+
+  function handleHeatingClick(event) {
+    var e = event || global.event;
+    var target = e.target || e.srcElement;
+
+    /* Ovládací prvky kamer v mřížce 2x2 */
+    var cameraBtn = findAncestorWithAttr(target, 'data-camera-action');
+    if (cameraBtn) {
+      handleCameraAction(
+        cameraBtn.getAttribute('data-camera-id'),
+        cameraBtn.getAttribute('data-camera-action')
+      );
+      return;
+    }
+
+    /* Stávající ovládání pokojového termostatu přes Home Assistant (beze změny logiky) */
     var actionBtn = findAncestorWithAttr(target, 'data-heating-action');
     if (!actionBtn || !state.snapshot || !state.snapshot.heating || !state.snapshot.heating.thermostat) {
       return;
@@ -265,6 +448,7 @@
     var thermostat = state.snapshot.heating.thermostat;
     var action = actionBtn.getAttribute('data-heating-action');
     var value = actionBtn.getAttribute('data-heating-value');
+
     var limits = (DomaciPanel.Config && DomaciPanel.Config.limits) || {};
     var minTemp = typeof limits.heatingMinTempC === 'number' ? limits.heatingMinTempC : 12.0;
     var maxTemp = typeof limits.heatingMaxTempC === 'number' ? limits.heatingMaxTempC : 28.0;
@@ -277,7 +461,7 @@
     } else if (action === 'tempDown') {
       var downVal = Math.round((thermostat.targetTempC - step) * 10) / 10;
       command = { action: 'targetTemp', value: Math.max(minTemp, downVal) };
-    } else if (action === 'power' || action === 'mode' || action === 'schedule') {
+    } else if (action === 'power' || action === 'mode') {
       command = { action: action, value: value };
     }
 
@@ -294,63 +478,48 @@
         return;
       }
 
-            if (result && result.ok === false) {
+      if (result && result.ok === false) {
         DomaciPanel.UI.showHeatingNotice(result.message, false);
         return;
       }
 
-      // Teplotu aktualizujeme ihned po úspěšném příkazu.
+      // Teplotu nebo režim aktualizujeme ihned po úspěšném příkazu.
       // Home Assistant může vrátit starší hodnotu kvůli zpoždění synchronizace.
-      // Okamžitá aktualizace teploty nebo režimu v panelu.
-if (command.action === 'targetTemp') {
-  thermostat.targetTempC = command.value;
-  state.snapshot.heating.thermostat.targetTempC = command.value;
+      if (command.action === 'targetTemp') {
+        thermostat.targetTempC = command.value;
+        state.snapshot.heating.thermostat.targetTempC = command.value;
 
-  DomaciPanel.UI.renderHeating(
-    state.snapshot.heating,
-    state.scheduleTab
-  );
-  return;
-}
+        DomaciPanel.UI.renderHeating(
+          state.snapshot.heating,
+          state.camerasState
+        );
+        return;
+      }
 
-if (command.action === 'mode') {
-  console.log('PŘEPNUTÍ REŽIMU:', command.value);
-  thermostat.mode = command.value;
-  state.snapshot.heating.thermostat.mode = command.value;
+      if (command.action === 'mode') {
+        thermostat.mode = command.value;
+        state.snapshot.heating.thermostat.mode = command.value;
 
-  DomaciPanel.UI.renderHeating(
-    state.snapshot.heating,
-    state.scheduleTab
-  );
-  console.log('REŽIM V PANELU AKTUALIZOVÁN:', thermostat.mode);
-  return;
-}
+        DomaciPanel.UI.renderHeating(
+          state.snapshot.heating,
+          state.camerasState
+        );
+        return;
+      }
 
       DomaciPanel.API.fetchHeatingData(function (heatingErr, heatingData) {
-  if (heatingErr || !heatingData ||
-      !heatingData.thermostat || heatingData.isDemo) {
-    DomaciPanel.UI.showHeatingNotice(
-      'Nepodařilo se obnovit skutečný stav termostatu.',
-      true
-    );
-    return;
-  }
+        if (heatingErr || !heatingData ||
+            !heatingData.thermostat || heatingData.isDemo) {
+          DomaciPanel.UI.showHeatingNotice(
+            'Nepodařilo se obnovit skutečný stav termostatu.',
+            true
+          );
+          return;
+        }
 
-  // Zachováme časový rozvrh z původních dat panelu.
-  // Home Assistant zatím vrací pouze skutečné údaje termostatu.
-  var previousHeating = state.snapshot && state.snapshot.heating;
-
-  if (previousHeating &&
-      previousHeating.thermostat &&
-      previousHeating.thermostat.schedule) {
-    heatingData.thermostat.schedule =
-      previousHeating.thermostat.schedule;
-  }
-
-  state.snapshot.heating = heatingData;
-  DomaciPanel.UI.renderHeating(heatingData, state.scheduleTab);
-});
-
+        state.snapshot.heating = heatingData;
+        DomaciPanel.UI.renderHeating(heatingData, state.camerasState);
+      });
     });
   }
 
@@ -373,6 +542,7 @@ if (command.action === 'mode') {
     var devicesContainer = document.getElementById('devices-container');
     var climateContainer = document.getElementById('climate-container');
     var heatingContainer = document.getElementById('heating-container');
+    var cameraModalContainer = document.getElementById('camera-modal-container');
 
     addEvent(navTabs, 'click', handleNavClick);
     addEvent(refreshBtn, 'click', loadDashboard);
@@ -381,6 +551,7 @@ if (command.action === 'mode') {
     addEvent(devicesContainer, 'click', handleDeviceClick);
     addEvent(climateContainer, 'click', handleClimateClick);
     addEvent(heatingContainer, 'click', handleHeatingClick);
+    addEvent(cameraModalContainer, 'click', handleCameraModalClick);
 
     addEvent(global, 'hashchange', function () {
       switchPage(resolveInitialPage(), false);
@@ -394,9 +565,8 @@ if (command.action === 'mode') {
   }
 
   function init() {
-    state.scheduleTab = resolveDefaultScheduleTab();
+    initCamerasList();
     bindEvents();
-    console.log('DOMÁCÍ PANEL: události připojeny');
     switchPage(resolveInitialPage(), false);
     startTimers();
     /* Automatické načtení a vykreslení obrazovky ihned po načtení stránky */

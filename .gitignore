@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 build/
 dist/
 coverage/
@@ -16,3 +16,8 @@ ha_zaloha*.js
 
 # Private integration data
 ewelink.txt
+
+# Panel heating schedule runtime data
+server/heating-schedule.json
+server/heating-schedule.json.tmp.*
+

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="cs">
 <head>
   <meta charset="UTF-8" />
@@ -24,7 +24,7 @@
         <div class="table-cell nav-tabs-cell" id="nav-tabs">
           <button type="button" class="nav-tab nav-tab-active" data-page="overview" aria-pressed="true">Přehled</button>
           <button type="button" class="nav-tab" data-page="climate" aria-pressed="false">Klimatizace</button>
-          <button type="button" class="nav-tab" data-page="heating" aria-pressed="false">Topení</button>
+          <button type="button" class="nav-tab" data-page="heating" aria-pressed="false">Topení + kamery</button>
         </div>
         <div class="table-cell nav-status-cell">
           <span class="nav-clock" id="nav-clock-hm">--:--</span>
@@ -137,24 +137,27 @@
     </div>
 
     <!-- ====================================================================
-         STRÁNKA 3: TOPENÍ – Smart Life (pokojový termostat a plynový kotel)
+         STRÁNKA 3: TOPENÍ + KAMERY (pokojový termostat a venkovní kamery)
          ==================================================================== -->
     <div id="page-heating" class="page-view is-hidden">
       <div class="section-header-table page-header-bar">
         <div class="table-cell section-title-cell">
-          <h1 class="page-heading">Topení <span class="page-provider">&middot; Smart Life (plynový kotel)</span></h1>
+          <h1 class="page-heading">Topení + kamery <span class="page-provider">&middot; Smart Life (plynový kotel)</span></h1>
         </div>
         <div class="table-cell section-meta-cell">
           <span class="section-meta" id="heating-summary">DEMO &ndash; Bez připojení API</span>
-          <button type="button" class="btn-refresh" id="btn-refresh-heating" aria-label="Obnovit topení">Obnovit</button>
+          <button type="button" class="btn-refresh" id="btn-refresh-heating" aria-label="Obnovit topení a kamery">Obnovit</button>
         </div>
       </div>
       <div id="heating-notice" class="device-notice is-hidden" role="status" aria-live="polite"></div>
       <div id="heating-container">
-        <div class="loading-placeholder">Načítání termostatu...</div>
+        <div class="loading-placeholder">Načítání termostatu a kamer...</div>
       </div>
     </div>
   </div>
+
+  <!-- Samostatné dotykové okno pro náhled kamery na celou obrazovku / přidání kamery -->
+  <div id="camera-modal-container" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="camera-modal-title"></div>
 
   <noscript>
     <div class="noscript-banner">
@@ -163,11 +166,12 @@
   </noscript>
 
   <!-- Čisté ES5 moduly bez bundleru a bez moderních ES modulů (Android 4.1.2 kompatibilní) -->
-  <script type="text/javascript" src="./js/config.js"></script>
-  <script type="text/javascript" src="./js/demo-data.js"></script>
-  <script type="text/javascript" src="./js/icons.js"></script>
-  <script type="text/javascript" src="./js/api.js"></script>
-  <script type="text/javascript" src="./js/ui.js"></script>
-  <script type="text/javascript" src="./js/app.js"></script>
+  <script type="text/javascript" charset="UTF-8" src="./js/config.js"></script>
+  <script type="text/javascript" charset="UTF-8" src="./js/demo-data.js"></script>
+  <script type="text/javascript" charset="UTF-8" src="./js/icons.js"></script>
+  <script type="text/javascript" charset="UTF-8" src="./js/api.js"></script>
+  <script type="text/javascript" charset="UTF-8" src="./js/ui.js"></script>
+  <script type="text/javascript" charset="UTF-8" src="./js/app.js"></script>
 </body>
 </html>
+

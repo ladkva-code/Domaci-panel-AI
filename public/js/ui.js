@@ -111,6 +111,37 @@
     return null;
   }
 
+  function formatCameraTimestamp(date) {
+    return padTwo(date.getDate()) + '.' +
+      padTwo(date.getMonth() + 1) + '.' +
+      date.getFullYear() + '  ' +
+      padTwo(date.getHours()) + ':' +
+      padTwo(date.getMinutes()) + ':' +
+      padTwo(date.getSeconds());
+  }
+
+  function updateCameraTimestamps(now) {
+    var stamp = formatCameraTimestamp(now);
+    var roots = [
+      document.getElementById('heating-container'),
+      document.getElementById('camera-modal-container')
+    ];
+    var r;
+    var i;
+    for (r = 0; r < roots.length; r++) {
+      var root = roots[r];
+      if (!root || !root.getElementsByTagName) {
+        continue;
+      }
+      var spans = root.getElementsByTagName('span');
+      for (i = 0; i < spans.length; i++) {
+        if (spans[i].getAttribute('data-camera-ts') === 'live') {
+          spans[i].innerHTML = stamp;
+        }
+      }
+    }
+  }
+
   function renderClock(now) {
     var hmEl = document.getElementById('clock-hm');
     var secEl = document.getElementById('clock-sec');
@@ -130,6 +161,8 @@
     if (navClockEl) {
       navClockEl.innerHTML = hmText;
     }
+
+    updateCameraTimestamps(now);
   }
 
   function renderHeaderMeta(snapshot) {
@@ -644,196 +677,381 @@
   }
 
   /* ========================================================================
-     STRÁNKA TOPENÍ – Smart Life (pokojový termostat + plynový kotel)
+     STRÁNKA TOPENÍ + KAMERY – Mřížka 2x2 (termostat + 3 kamery)
+     Týdenní program řídí aplikace Smart Life (bez editoru rozvrhu v panelu).
      ======================================================================== */
-  function parseTimeMinutes(hhmm) {
-    var parts = String(hhmm || '00:00').split(':');
-    var h = parseInt(parts[0], 10) || 0;
-    var m = parseInt(parts[1], 10) || 0;
-    return h * 60 + m;
+  function getDefaultCamerasList() {
+    if (DomaciPanel.DemoData && typeof DomaciPanel.DemoData.getCamerasDemoData === 'function') {
+      return DomaciPanel.DemoData.getCamerasDemoData();
+    }
+    return [
+      { id: 'cam-vchod', name: 'Kamera vchod', location: 'Venkovní kamera u vchodu', configured: true, online: false, streamUrl: '', snapshotUrl: '', supportsRecording: false },
+      { id: 'cam-zahrada', name: 'Kamera zahrada', location: 'Venkovní kamera na zahradě', configured: true, online: false, streamUrl: '', snapshotUrl: '', supportsRecording: false },
+      { id: 'cam-nahradni', name: 'Kamera (náhradní)', location: 'Volná pozice pro další kameru', configured: false, online: false, streamUrl: '', snapshotUrl: '', supportsRecording: false }
+    ];
   }
 
-  function isSlotCurrentlyActive(slot, nowMinutes) {
-    var startMin = parseTimeMinutes(slot.start);
-    var endMin = parseTimeMinutes(slot.end);
-    if (startMin < endMin) {
-      return nowMinutes >= startMin && nowMinutes < endMin;
-    }
-    /* Noční blok přes půlnoc */
-    return nowMinutes >= startMin || nowMinutes < endMin;
-  }
-
-  function renderHeating(heatingData, activeScheduleTab) {
-    var container = document.getElementById('heating-container');
-    var summaryEl = document.getElementById('heating-summary');
-    if (!container) {
-      return;
-    }
-
+  function buildThermostatCardHtml(heatingData) {
     if (!heatingData || !heatingData.thermostat) {
-      container.innerHTML = '<div class="card heating-card"><div class="loading-placeholder">Pokojový termostat není nakonfigurován.</div></div>';
-      return;
+      return '<div class="card hc-card"><div class="loading-placeholder">Pokojový termostat není nakonfigurován.</div></div>';
     }
 
     var t = heatingData.thermostat;
     var isDemo = !!(heatingData.isDemo || t.isDemo);
     var isOn = t.powerState === 'on';
     var isAuto = t.mode === 'auto';
-    // Pouze grafický odhad požadavku na topení.
-// Do termostatu ani kotle se žádný povel neposílá.
-var isHeating = !!isOn &&
-  typeof t.currentTempC === 'number' &&
-  typeof t.targetTempC === 'number' &&
-  (t.targetTempC - t.currentTempC) >= 0.5;
-    var scheduleKey = activeScheduleTab === 'weekend' ? 'weekend' : 'weekdays';
+    var isEco = t.mode === 'eco';
 
-    if (summaryEl) {
-      summaryEl.innerHTML = escapeHtml(t.systemLabel) + (isDemo ? ' &middot; DEMO – Pouze grafický náhled' : '');
+    // Pouze grafický odhad požadavku na topení.
+    // Do termostatu ani kotle se žádný povel neposílá.
+    var isHeating = !!isOn &&
+      typeof t.currentTempC === 'number' &&
+      typeof t.targetTempC === 'number' &&
+      (t.targetTempC - t.currentTempC) >= 0.5;
+
+    var boilerStateText = !isOn
+      ? 'Termostat vypnutý'
+      : (isHeating ? 'TOPENÍ ZAP (odhad)' : 'TOPENÍ VYP (odhad)');
+    var boilerStateClass = (!isOn || !isHeating)
+      ? 'thermo-state-idle'
+      : 'thermo-state-heating';
+
+    var modeLabel = isAuto ? 'Automatický' : (isEco ? 'ECO' : 'Ruční');
+    var powerNext = isOn ? 'off' : 'on';
+    var powerLabel = isOn ? 'Zapnuto' : 'Vypnuto';
+    var powerTitle = isOn ? 'Vypnout termostat' : 'Zapnout termostat';
+    var powerBtnClass = 'btn-thermo-toggle' +
+      (isOn ? ' btn-thermo-toggle-on' : '') +
+      (isDemo || t.controlReady === false ? ' btn-device-demo' : '');
+
+    var autoNext = isAuto ? 'manual' : 'auto';
+    var autoBtnLabel = isAuto ? 'Automatický' : (isEco ? 'ECO' : 'Ruční');
+    var autoTitle = isAuto ? 'Přepnout na ruční režim' : 'Přepnout na automatický režim';
+    var autoBtnClass = 'btn-thermo-toggle' +
+      (isAuto ? ' btn-thermo-toggle-auto' : '') +
+      (isDemo || t.controlReady === false ? ' btn-device-demo' : '');
+
+    var stepBtnClass = 'btn-thermo-step' + (isDemo || t.controlReady === false ? ' btn-device-demo' : '');
+
+    return '' +
+      '<div class="hc-card-header-table">' +
+        '<div class="table-cell hc-card-icon-cell">' + DomaciPanel.Icons.getThermostatIcon() + '</div>' +
+        '<div class="table-cell hc-card-title-cell">' +
+          '<h2 class="hc-card-title">' + escapeHtml(t.name || 'Pokojový termostat') + '</h2>' +
+        '</div>' +
+        '<div class="table-cell hc-card-right-cell">' +
+          '<span class="card-meta">' + (isDemo ? 'Smart Life &middot; DEMO' : 'Smart Life') + '</span>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="thermo-status-row">' +
+        '<div class="table-cell thermo-flame-cell">' + DomaciPanel.Icons.getFlameIcon(isHeating) + '</div>' +
+        '<div class="table-cell thermo-state-cell">' +
+          '<div class="thermo-state-label">Stav topení a plynového kotle</div>' +
+          '<div class="thermo-state-value ' + boilerStateClass + '">' + escapeHtml(boilerStateText) + '</div>' +
+        '</div>' +
+        '<div class="table-cell thermo-mode-cell">' +
+          '<span class="thermo-mode-prefix">Režim: </span>' +
+          '<span class="thermo-mode-val">' + escapeHtml(modeLabel) + '</span>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="thermo-readings-table">' +
+        '<div class="table-cell thermo-reading-cell thermo-reading-left">' +
+          '<div class="thermo-reading-label">Aktuální pokojová teplota</div>' +
+          '<div class="thermo-reading-val">' + formatCzechDecimal(t.currentTempC, 1) + '<span class="thermo-reading-unit">&deg;C</span></div>' +
+        '</div>' +
+        '<div class="table-cell thermo-reading-cell">' +
+          '<div class="thermo-reading-label">Požadovaná teplota</div>' +
+          '<div class="thermo-reading-val thermo-reading-target">' + formatCzechDecimal(t.targetTempC, 1) + '<span class="thermo-reading-unit">&deg;C</span></div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="thermo-controls-bar">' +
+        '<div class="table-cell thermo-ctrl-cell thermo-ctrl-temp">' +
+          '<button type="button" class="' + stepBtnClass + '" data-heating-action="tempDown" aria-label="Snížit požadovanou teplotu">&minus; 0,5 &deg;C</button>' +
+        '</div>' +
+        '<div class="table-cell thermo-ctrl-cell thermo-ctrl-toggle">' +
+          '<button type="button" class="' + powerBtnClass + '" data-heating-action="power" data-heating-value="' + powerNext + '" title="' + escapeHtml(powerTitle) + '" aria-label="' + escapeHtml(powerTitle) + '">' +
+            '<span class="btn-thermo-icon">' + DomaciPanel.Icons.getPowerIcon(isOn) + '</span>' +
+            '<span class="btn-thermo-text">' + escapeHtml(powerLabel) + '</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="table-cell thermo-ctrl-cell thermo-ctrl-toggle">' +
+          '<button type="button" class="' + autoBtnClass + '" data-heating-action="mode" data-heating-value="' + autoNext + '" title="' + escapeHtml(autoTitle) + '" aria-label="' + escapeHtml(autoTitle) + '">' +
+            '<span class="btn-thermo-icon">' + DomaciPanel.Icons.getAutoModeIcon(isAuto) + '</span>' +
+            '<span class="btn-thermo-text">' + escapeHtml(autoBtnLabel) + '</span>' +
+          '</button>' +
+        '</div>' +
+        '<div class="table-cell thermo-ctrl-cell-last thermo-ctrl-temp">' +
+          '<button type="button" class="' + stepBtnClass + '" data-heating-action="tempUp" aria-label="Zvýšit požadovanou teplotu">+ 0,5 &deg;C</button>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function buildCameraStageHtml(camera, runtimeState, nowStamp, isModal) {
+    var runtime = runtimeState || {};
+    var isPaused = !!runtime.paused;
+    var isRecording = !!runtime.recording;
+    var isGardenCamera = !!(camera && camera.id === 'cam-zahrada');
+    var gardenStreamUrl = '/api/ha/camera/garden/stream';
+    var hasStream = isGardenCamera || !!(camera && (camera.streamUrl || camera.snapshotUrl));
+    var isOnline = isGardenCamera || !!(camera && camera.online);
+    var supportsRec = !!(camera && camera.supportsRecording);
+    var camId = escapeHtml(camera.id);
+    var tsText = (isPaused && runtime.pausedAt) ? runtime.pausedAt : nowStamp;
+    var tsAttr = isPaused ? 'paused' : 'live';
+
+    var statusClass = 'camera-status-offline';
+    var dotClass = 'camera-dot-offline';
+    var statusLabel = 'Offline';
+
+    if (isRecording) {
+      statusClass = 'camera-status-rec';
+      dotClass = 'camera-dot-rec';
+      statusLabel = 'Nahrávání';
+    } else if (isPaused) {
+      statusClass = 'camera-status-paused';
+      dotClass = 'camera-dot-paused';
+      statusLabel = 'Pozastaveno';
+    } else if (isOnline) {
+      statusClass = 'camera-status-online';
+      dotClass = 'camera-dot-online';
+      statusLabel = 'Online';
     }
 
-    
-var boilerStateText = !isOn
-  ? 'Termostat vypnutý'
-  : (isHeating ? 'TOPENÍ ZAP (odhad)' : 'TOPENÍ VYP (odhad)');
-
-var boilerStateClass = !isOn || !isHeating
-  ? 'device-state-off'
-  : 'heating-active-text';
-
-
-    var powerBtnLabel = isOn ? 'Vypnout termostat' : 'Zapnout termostat';
-    var powerNext = isOn ? 'off' : 'on';
-    var powerBtnClass = 'btn-heating-action' + (isOn ? ' btn-device-on' : '') + (isDemo || t.controlReady === false ? ' btn-device-demo' : '');
-
-    var autoBtnLabel = isAuto ? 'Automatický režim (aktivní)' : 'Přepnout na automatický režim';
-    var autoNext = isAuto ? 'manual' : 'auto';
-    var autoBtnClass = 'btn-heating-action' + (isAuto ? ' btn-heating-auto-active' : '') + (isDemo || t.controlReady === false ? ' btn-device-demo' : '');
-
-    /* Časový rozvrh */
-    var slots = (t.schedule && t.schedule[scheduleKey]) ? t.schedule[scheduleKey] : [];
-    var now = new Date();
-    var nowMinutes = now.getHours() * 60 + now.getMinutes();
-    var isTodayWeekend = (now.getDay() === 0 || now.getDay() === 6);
-    var showActiveHighlight = (scheduleKey === 'weekend' && isTodayWeekend) || (scheduleKey === 'weekdays' && !isTodayWeekend);
-
-    var scheduleRowsHtml = '';
-    var i;
-    for (i = 0; i < slots.length; i++) {
-      var slot = slots[i];
-      var isCurrent = showActiveHighlight && isSlotCurrentlyActive(slot, nowMinutes);
-      var rowClass = 'schedule-row' + (isCurrent ? ' schedule-row-active' : '') + (i === slots.length - 1 ? ' schedule-row-last' : '');
-      scheduleRowsHtml += '' +
-        '<div class="' + rowClass + '">' +
-          '<div class="table-cell schedule-time-cell">' + escapeHtml(slot.start) + ' &ndash; ' + escapeHtml(slot.end) + '</div>' +
-          '<div class="table-cell schedule-label-cell">' +
-            escapeHtml(slot.label) +
-            (isCurrent ? ' <span class="schedule-now-tag">(nyní)</span>' : '') +
+    var mediaHtml = '';
+    if (hasStream && isOnline) {
+      var imgSrc = isPaused && camera.snapshotUrl
+        ? camera.snapshotUrl
+        : (isGardenCamera ? gardenStreamUrl : (camera.streamUrl || camera.snapshotUrl));
+      mediaHtml = '<img class="camera-stream-img" src="' + escapeHtml(imgSrc) + '" alt="' + escapeHtml(camera.name) + '" />';
+    } else {
+      var captionText = isPaused
+        ? 'Obraz pozastaven'
+        : (hasStream ? 'Kamera je aktuálně offline' : 'Připraveno pro živý obraz kamery');
+      var subText = camera.location || 'Čeká na připojení streamu kamery';
+      mediaHtml = '' +
+        '<div class="camera-stage-placeholder">' +
+          '<div class="camera-stage-placeholder-inner">' +
+            DomaciPanel.Icons.getCameraIcon(isModal ? 54 : 38, '#4d6588') +
+            '<div class="camera-stage-caption">' + escapeHtml(captionText) + '</div>' +
+            '<div class="camera-stage-sub">' + escapeHtml(subText) + '</div>' +
           '</div>' +
-          '<div class="table-cell schedule-temp-cell">' + formatCzechDecimal(slot.targetTempC, 1) + ' &deg;C</div>' +
         '</div>';
     }
 
-    var html = '' +
-      '<div class="heating-layout-table">' +
-        /* Levý sloupec: termostat, teploty a hlavní tlačítka */
-        '<div class="table-cell card heating-card heating-left-cell">' +
-          '<div class="card-header-table">' +
-              '<div class="table-cell card-title-cell">' +
-                '<h2 class="card-title">' + escapeHtml(t.name) + '</h2>' +
-              '</div>' +
-              '<div class="table-cell card-meta-cell">' +
-                '<span class="card-meta">' + (isDemo ? 'Smart Life &middot; DEMO' : 'Smart Life') + '</span>' +
-              '</div>' +
-            '</div>' +
+    var pauseBtnClass = 'btn-cam-ctrl' + (isPaused ? ' btn-cam-ctrl-active' : '');
+    var pauseTitle = isPaused ? 'Pokračovat v obraze' : 'Pozastavit obraz';
+    var recBtnClass = 'btn-cam-ctrl' +
+      (isRecording ? ' btn-cam-ctrl-rec' : '') +
+      (!supportsRec ? ' btn-cam-ctrl-muted' : '');
+    var recTitle = supportsRec
+      ? (isRecording ? 'Zastavit nahrávání' : 'Spustit nahrávání')
+      : 'Nahrávání bude dostupné po připojení kamery s podporou záznamu';
 
-            '<div class="boiler-status-bar">' +
-              '<div class="table-row">' +
-                '<div class="table-cell boiler-icon-cell">' + DomaciPanel.Icons.getFlameIcon(isHeating) + '</div>' +
-                '<div class="table-cell boiler-text-cell">' +
-                  '<div class="boiler-label">Stav topení a plynového kotle</div>' +
-                  '<div class="boiler-state ' + boilerStateClass + '">' + escapeHtml(boilerStateText) + '</div>' +
-                '</div>' +
-                '<div class="table-cell boiler-mode-cell">' +
-                  '<span class="boiler-mode-label">Režim: </span>' +
-                  '<span class="boiler-mode-val">' + (isAuto ? 'Automatický' : 'Ruční') + '</span>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
+    var controlsHtml = '' +
+      '<button type="button" class="' + pauseBtnClass + '" data-camera-id="' + camId + '" data-camera-action="togglePause" title="' + escapeHtml(pauseTitle) + '" aria-label="' + escapeHtml(pauseTitle) + '">' +
+        DomaciPanel.Icons.getCameraControlIcon(isPaused ? 'play' : 'pause', isPaused) +
+      '</button>' +
+      '<button type="button" class="btn-cam-ctrl" data-camera-id="' + camId + '" data-camera-action="snapshot" title="Pořídit snímek" aria-label="Pořídit snímek">' +
+        DomaciPanel.Icons.getCameraControlIcon('snapshot', false) +
+      '</button>' +
+      '<button type="button" class="' + recBtnClass + '" data-camera-id="' + camId + '" data-camera-action="toggleRecord" title="' + escapeHtml(recTitle) + '" aria-label="' + escapeHtml(recTitle) + '">' +
+        DomaciPanel.Icons.getCameraControlIcon('record', isRecording) +
+      '</button>';
 
-            '<div class="thermostat-temps-table">' +
-              '<div class="table-cell thermo-metric-col thermo-metric-col-left">' +
-                '<div class="thermo-metric-box">' +
-                  '<div class="thermo-metric-label">Aktuální pokojová teplota</div>' +
-                  '<div class="thermo-metric-val">' + formatCzechDecimal(t.currentTempC, 1) + '<span class="thermo-metric-unit">&deg;C</span></div>' +
-                '</div>' +
-              '</div>' +
-              '<div class="table-cell thermo-metric-col">' +
-                '<div class="thermo-metric-box">' +
-                  '<div class="thermo-metric-label">Požadovaná teplota</div>' +
-                  '<div class="thermo-metric-val thermo-target-val">' + formatCzechDecimal(t.targetTempC, 1) + '<span class="thermo-metric-unit">&deg;C</span></div>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
+    if (!isModal) {
+      controlsHtml += '' +
+        '<button type="button" class="btn-cam-ctrl" data-camera-id="' + camId + '" data-camera-action="fullscreen" title="Celá obrazovka" aria-label="Celá obrazovka">' +
+          DomaciPanel.Icons.getCameraControlIcon('fullscreen', false) +
+        '</button>';
+    }
 
-            '<div class="thermostat-stepper-wrap">' +
-              '<div class="temp-stepper-table">' +
-                '<div class="table-cell stepper-wide-btn-cell">' +
-                  '<button type="button" class="btn-stepper btn-stepper-wide" data-heating-action="tempDown" aria-label="Snížit požadovanou teplotu">&minus; 0,5 &deg;C</button>' +
-                '</div>' +
-                '<div class="table-cell stepper-spacer-cell"></div>' +
-                '<div class="table-cell stepper-wide-btn-cell">' +
-                  '<button type="button" class="btn-stepper btn-stepper-wide" data-heating-action="tempUp" aria-label="Zvýšit požadovanou teplotu">+ 0,5 &deg;C</button>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
+    return '' +
+      '<div class="camera-stage' + (isModal ? ' camera-modal-stage' : '') + '">' +
+        mediaHtml +
+        '<span class="camera-timestamp" data-camera-ts="' + tsAttr + '">' + escapeHtml(tsText) + '</span>' +
+        '<span class="camera-status-overlay ' + statusClass + '">' +
+          '<span class="camera-dot ' + dotClass + '"></span>' + escapeHtml(statusLabel) +
+        '</span>' +
+        '<div class="camera-controls-overlay">' + controlsHtml + '</div>' +
+      '</div>';
+  }
 
-            '<div class="thermostat-actions-table">' +
-              '<div class="table-cell thermo-action-cell thermo-action-left">' +
-                '<button type="button" class="' + powerBtnClass + '" data-heating-action="power" data-heating-value="' + powerNext + '">' +
-                  powerBtnLabel +
-                '</button>' +
-              '</div>' +
-              '<div class="table-cell thermo-action-cell">' +
-                '<button type="button" class="' + autoBtnClass + '" data-heating-action="mode" data-heating-value="' + autoNext + '">' +
-                  autoBtnLabel +
-                '</button>' +
-              '</div>' +
-            '</div>' +
+  function buildCameraCardHtml(camera, runtimeState, nowStamp) {
+    var camId = escapeHtml(camera.id);
+    return '' +
+      '<div class="hc-card-header-table">' +
+        '<div class="table-cell hc-card-icon-cell">' + DomaciPanel.Icons.getCameraIcon(20, '#cbd5e1') + '</div>' +
+        '<div class="table-cell hc-card-title-cell">' +
+          '<h2 class="hc-card-title">' + escapeHtml(camera.name) + '</h2>' +
         '</div>' +
+        '<div class="table-cell hc-card-right-cell hc-card-right-compact">' +
+          '<button type="button" class="btn-camera-header-expand" data-camera-id="' + camId + '" data-camera-action="fullscreen" title="Celá obrazovka" aria-label="Zobrazit kameru na celou obrazovku">' +
+            DomaciPanel.Icons.getCameraControlIcon('fullscreen', false) +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+      buildCameraStageHtml(camera, runtimeState, nowStamp, false);
+  }
 
-        '<div class="table-cell heating-spacer-cell" aria-hidden="true"></div>' +
+  function buildSpareCameraCardHtml(camera) {
+    var camId = escapeHtml(camera.id || 'cam-nahradni');
+    return '' +
+      '<div class="hc-card-header-table">' +
+        '<div class="table-cell hc-card-icon-cell">' + DomaciPanel.Icons.getCameraIcon(20, '#cbd5e1') + '</div>' +
+        '<div class="table-cell hc-card-title-cell">' +
+          '<h2 class="hc-card-title">' + escapeHtml(camera.name || 'Kamera (náhradní)') + '</h2>' +
+        '</div>' +
+      '</div>' +
+      '<div class="camera-empty-box">' +
+        '<div class="camera-empty-inner">' +
+          DomaciPanel.Icons.getCameraIcon(48, '#64748b') +
+          '<div class="camera-empty-text">Kamera není nastavena</div>' +
+          '<button type="button" class="btn-camera-add" data-camera-id="' + camId + '" data-camera-action="addCamera">+ Přidat kameru</button>' +
+        '</div>' +
+      '</div>';
+  }
 
-        /* Pravý sloupec: časový rozvrh vytápění */
-        '<div class="table-cell card heating-card heating-right-cell">' +
-          '<div class="card-header-table">' +
-              '<div class="table-cell card-title-cell">' +
-                '<h2 class="card-title">Časový rozvrh vytápění</h2>' +
-              '</div>' +
-              '<div class="table-cell card-meta-cell">' +
-                '<span class="card-meta">' + (isDemo ? 'DEMO rozvrh' : 'Aktivní rozvrh') + '</span>' +
-              '</div>' +
-            '</div>' +
+  function renderHeating(heatingData, cameraUiState) {
+    var container = document.getElementById('heating-container');
+    var summaryEl = document.getElementById('heating-summary');
+    if (!container) {
+      return;
+    }
 
-            '<div class="schedule-tabs-table">' +
-              '<div class="table-cell schedule-tab-cell schedule-tab-left">' +
-                '<button type="button" class="seg-btn' + (scheduleKey === 'weekdays' ? ' seg-btn-active' : '') + '" data-schedule-tab="weekdays">Pracovní dny (Po&ndash;Pá)</button>' +
-              '</div>' +
-              '<div class="table-cell schedule-tab-cell">' +
-                '<button type="button" class="seg-btn' + (scheduleKey === 'weekend' ? ' seg-btn-active' : '') + '" data-schedule-tab="weekend">Víkend (So&ndash;Ne)</button>' +
-              '</div>' +
-            '</div>' +
+    var t = heatingData && heatingData.thermostat;
+    var isDemo = !!(heatingData && (heatingData.isDemo || (t && t.isDemo)));
 
-            '<div class="schedule-list">' + scheduleRowsHtml + '</div>' +
+    if (summaryEl) {
+      var label = (t && t.systemLabel) ? t.systemLabel : 'Plynový kotel a venkovní kamery';
+      summaryEl.innerHTML = escapeHtml(label) + (isDemo ? ' &middot; DEMO – Pouze grafický náhled' : '');
+    }
 
-            '<div class="schedule-footer">' +
-              '<button type="button" class="btn-heating-action btn-device-demo" data-heating-action="schedule" data-heating-value="' + scheduleKey + '">' +
-                'Použít tento časový rozvrh' +
-              '</button>' +
-            '</div>' +
+    var cameras = (cameraUiState && cameraUiState.cameras && cameraUiState.cameras.length)
+      ? cameraUiState.cameras
+      : getDefaultCamerasList();
+    var runtimeMap = (cameraUiState && cameraUiState.runtime) || {};
+    var nowStamp = formatCameraTimestamp(new Date());
+
+    var camEntrance = cameras[0] || { id: 'cam-vchod', name: 'Kamera vchod', location: 'Venkovní kamera u vchodu', configured: true, online: false };
+    var camGarden = cameras[1] || { id: 'cam-zahrada', name: 'Kamera zahrada', location: 'Venkovní kamera na zahradě', configured: true, online: false };
+    var camSpare = cameras[2] || { id: 'cam-nahradni', name: 'Kamera (náhradní)', configured: false, online: false };
+
+    var html = '' +
+      /* Řádek 1: Vlevo nahoře Pokojový termostat | Vpravo nahoře Kamera vchod */
+      '<div class="hc-grid-row">' +
+        '<div class="hc-grid-cell card hc-card">' +
+          buildThermostatCardHtml(heatingData) +
+        '</div>' +
+        '<div class="hc-grid-spacer" aria-hidden="true"></div>' +
+        '<div class="hc-grid-cell card hc-card">' +
+          buildCameraCardHtml(camEntrance, runtimeMap[camEntrance.id], nowStamp) +
+        '</div>' +
+      '</div>' +
+
+      /* Řádek 2: Vlevo dole Kamera zahrada | Vpravo dole Kamera (náhradní) */
+      '<div class="hc-grid-row hc-grid-row-last">' +
+        '<div class="hc-grid-cell card hc-card">' +
+          buildCameraCardHtml(camGarden, runtimeMap[camGarden.id], nowStamp) +
+        '</div>' +
+        '<div class="hc-grid-spacer" aria-hidden="true"></div>' +
+        '<div class="hc-grid-cell card hc-card">' +
+          (camSpare.configured
+            ? buildCameraCardHtml(camSpare, runtimeMap[camSpare.id], nowStamp)
+            : buildSpareCameraCardHtml(camSpare)) +
         '</div>' +
       '</div>';
 
     container.innerHTML = html;
+  }
+
+  /* ========================================================================
+     MODÁLNÍ OKNO KAMERY (Celá obrazovka / Přidat kameru)
+     ======================================================================== */
+  function renderCameraModal(modalState, camerasList, runtimeMap) {
+    var container = document.getElementById('camera-modal-container');
+    if (!container) {
+      return;
+    }
+
+    if (!modalState || !modalState.open) {
+      container.className = 'modal-backdrop is-hidden';
+      container.innerHTML = '';
+      return;
+    }
+
+    var cameras = (camerasList && camerasList.length) ? camerasList : getDefaultCamerasList();
+    var rMap = runtimeMap || {};
+    var i;
+
+    if (modalState.mode === 'fullscreen') {
+      var targetCam = null;
+      for (i = 0; i < cameras.length; i++) {
+        if (cameras[i].id === modalState.cameraId) {
+          targetCam = cameras[i];
+          break;
+        }
+      }
+      if (!targetCam) {
+        container.className = 'modal-backdrop is-hidden';
+        container.innerHTML = '';
+        return;
+      }
+
+      var nowStamp = formatCameraTimestamp(new Date());
+      container.className = 'modal-backdrop';
+      container.innerHTML = '' +
+        '<div class="camera-modal-dialog card" role="document">' +
+          '<div class="schedule-modal-header-table">' +
+            '<div class="table-cell schedule-modal-title-cell">' +
+              '<h2 class="schedule-modal-title" id="camera-modal-title">' + escapeHtml(targetCam.name) + '</h2>' +
+              '<div class="schedule-modal-sub">' + escapeHtml(targetCam.location || 'Venkovní kamera') + ' &middot; Zobrazení na celou obrazovku</div>' +
+            '</div>' +
+            '<div class="table-cell schedule-modal-close-cell">' +
+              '<button type="button" class="btn-modal-close" data-camera-modal-action="close">Zavřít</button>' +
+            '</div>' +
+          '</div>' +
+          buildCameraStageHtml(targetCam, rMap[targetCam.id], nowStamp, true) +
+        '</div>';
+      return;
+    }
+
+    /* Režim „Přidat kameru“ – přehled připravených slotů */
+    var slotsListHtml = '';
+    for (i = 0; i < cameras.length; i++) {
+      var c = cameras[i];
+      var slotStatus = !c.configured
+        ? 'nenastaveno (volný slot)'
+        : (c.online ? 'online' : 'připraveno (čeká na stream)');
+      slotsListHtml += '<li><strong>' + escapeHtml(c.name) + '</strong> &ndash; ' + escapeHtml(slotStatus) + '</li>';
+    }
+
+    container.className = 'modal-backdrop';
+    container.innerHTML = '' +
+      '<div class="camera-modal-dialog card" role="document">' +
+        '<div class="schedule-modal-header-table">' +
+          '<div class="table-cell schedule-modal-title-cell">' +
+            '<h2 class="schedule-modal-title" id="camera-modal-title">Přidat kameru</h2>' +
+            '<div class="schedule-modal-sub">Příprava pro připojení další kamery do Domácího panelu</div>' +
+          '</div>' +
+          '<div class="table-cell schedule-modal-close-cell">' +
+            '<button type="button" class="btn-modal-close" data-camera-modal-action="close">Zavřít</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="camera-add-info-box">' +
+          '<div class="camera-add-info-title">Volná pozice: Kamera (náhradní)</div>' +
+          '<div>Tento slot je připravený pro doplnění další IP kamery nebo entity kamery z Home Assistantu (živý obraz, snímek, pozastavení, celá obrazovka a případné nahrávání).</div>' +
+          '<ul class="camera-add-slots-list">' + slotsListHtml + '</ul>' +
+        '</div>' +
+        '<div class="schedule-modal-footer-table">' +
+          '<div class="table-cell schedule-modal-add-cell"></div>' +
+          '<div class="table-cell schedule-modal-actions-cell">' +
+            '<button type="button" class="btn-modal-close" data-camera-modal-action="close">Zavřít</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
   }
 
   /* Rozšiřovací bod pro budoucí moduly (historie hodnot, spotřeba energie, upozornění) */
@@ -873,14 +1091,14 @@ var boilerStateClass = !isOn || !isHeating
   }
 
   function renderDashboard(snapshot, uiState) {
-    var scheduleTab = (uiState && uiState.scheduleTab) || 'weekdays';
+    var cameraUiState = (uiState && uiState.camerasState) || null;
     renderHeaderMeta(snapshot);
     renderCurrentWeather(snapshot.weather, typeof snapshot.weather.isDemo === 'boolean' ? snapshot.weather.isDemo : snapshot.isDemo);
     renderSensors(snapshot.sensors, snapshot.isDemo);
-   renderForecast(snapshot.weather, typeof snapshot.weather.isDemo === 'boolean' ? snapshot.weather.isDemo : snapshot.isDemo);
+    renderForecast(snapshot.weather, typeof snapshot.weather.isDemo === 'boolean' ? snapshot.weather.isDemo : snapshot.isDemo);
     renderDevices(snapshot.devices, snapshot.isDemo);
     renderClimate(snapshot.climate);
-    renderHeating(snapshot.heating, scheduleTab);
+    renderHeating(snapshot.heating, cameraUiState);
     renderExtensions(snapshot);
   }
 
@@ -889,6 +1107,7 @@ var boilerStateClass = !isOn || !isHeating
     renderDashboard: renderDashboard,
     renderClimate: renderClimate,
     renderHeating: renderHeating,
+    renderCameraModal: renderCameraModal,
     setActivePage: setActivePage,
     showDeviceNotice: showDeviceNotice,
     showClimateNotice: showClimateNotice,

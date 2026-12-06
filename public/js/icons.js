@@ -139,10 +139,86 @@
   }
 
   function getFlameIcon(isHeating) {
-    var color = isHeating ? '#f59e0b' : '#64748b';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path d="M12 3c.5 3.2-2.2 4.8-2.2 7.4 0 1.4 1 2.4 2.2 2.4 1.5 0 2.5-1.3 2.3-3.1 1.8 1.5 2.7 3.5 2.7 5.6 0 3.2-2.3 5.7-5.2 5.7-3.1 0-5.8-2.5-5.8-6 0-4.2 3.3-7.6 6-12z" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-linejoin="round" />' +
+    var color = isHeating ? '#f97316' : '#64748b';
+    var fill = isHeating ? '#f97316' : 'none';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M12.5 2.5c.6 3.4-2.3 5.1-2.3 7.8 0 1.4 1 2.4 2.2 2.4 1.5 0 2.4-1.3 2.2-3.1 2 1.6 3 3.7 3 6 0 3.4-2.5 6-5.7 6-3.3 0-6.2-2.6-6.2-6.3 0-4.4 3.6-8 6.8-12.8z" fill="' + fill + '" stroke="' + color + '" stroke-width="1.6" stroke-linejoin="round" />' +
       '</svg>';
+  }
+
+  function getThermostatIcon() {
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M14 14.76V5a2 2 0 1 0-4 0v9.76a4 4 0 1 0 4 0z" fill="none" stroke="#60a5fa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />' +
+      '<circle cx="12" cy="17.5" r="1.6" fill="#60a5fa" />' +
+      '</svg>';
+  }
+
+  function getPowerIcon(isOn) {
+    var color = isOn ? '#4ade80' : '#94a3b8';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path d="M18.36 6.64a9 9 0 1 1-12.73 0" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round" />' +
+      '<line x1="12" y1="2.5" x2="12" y2="11.5" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round" />' +
+      '</svg>';
+  }
+
+  function getAutoModeIcon(isAuto) {
+    var color = isAuto ? '#38bdf8' : '#94a3b8';
+    var letter = isAuto ? 'A' : 'R';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="9.5" fill="none" stroke="' + color + '" stroke-width="1.9" />' +
+      '<text x="12" y="16" text-anchor="middle" fill="' + color + '" font-size="11.5" font-weight="bold" font-family="Arial, sans-serif">' + letter + '</text>' +
+      '</svg>';
+  }
+
+  function getCameraIcon(size, color) {
+    var w = size || 20;
+    var h = Math.round(w * 0.78);
+    var stroke = color || '#cbd5e1';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 28 22" aria-hidden="true">' +
+      '<rect x="1.5" y="3.5" width="17" height="15" rx="2.5" ry="2.5" fill="none" stroke="' + stroke + '" stroke-width="2" />' +
+      '<polygon points="19,8.5 26.5,4.5 26.5,17.5 19,13.5" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linejoin="round" />' +
+      '</svg>';
+  }
+
+  function getCameraControlIcon(type, isActive) {
+    var open = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">';
+    var close = '</svg>';
+
+    if (type === 'pause') {
+      return open +
+        '<rect x="6" y="4.5" width="4" height="15" rx="1" fill="#f1f5f9" />' +
+        '<rect x="14" y="4.5" width="4" height="15" rx="1" fill="#f1f5f9" />' +
+        close;
+    }
+
+    if (type === 'play') {
+      return open +
+        '<polygon points="7,4.5 19,12 7,19.5" fill="#38bdf8" />' +
+        close;
+    }
+
+    if (type === 'snapshot') {
+      return open +
+        '<path d="M4 7.5h3l1.6-2.2h6.8L17 7.5h3a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.5a2 2 0 0 1 2-2z" fill="none" stroke="#f1f5f9" stroke-width="1.9" stroke-linejoin="round" />' +
+        '<circle cx="12" cy="13.5" r="3.4" fill="none" stroke="#f1f5f9" stroke-width="1.9" />' +
+        close;
+    }
+
+    if (type === 'record') {
+      var recColor = isActive ? '#ef4444' : '#dc2626';
+      return open +
+        '<circle cx="12" cy="12" r="5.5" fill="' + recColor + '" />' +
+        (isActive ? '<circle cx="12" cy="12" r="9.2" fill="none" stroke="#fca5a5" stroke-width="1.6" />' : '') +
+        close;
+    }
+
+    /* fullscreen */
+    return open +
+      '<polyline points="4,9 4,4 9,4" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />' +
+      '<polyline points="15,4 20,4 20,9" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />' +
+      '<polyline points="20,15 20,20 15,20" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />' +
+      '<polyline points="9,20 4,20 4,15" fill="none" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />' +
+      close;
   }
 
   DomaciPanel.Icons = {
@@ -150,7 +226,12 @@
     getBatteryIcon: getBatteryIcon,
     getDeviceIcon: getDeviceIcon,
     getClimateIcon: getClimateIcon,
-    getFlameIcon: getFlameIcon
+    getFlameIcon: getFlameIcon,
+    getThermostatIcon: getThermostatIcon,
+    getPowerIcon: getPowerIcon,
+    getAutoModeIcon: getAutoModeIcon,
+    getCameraIcon: getCameraIcon,
+    getCameraControlIcon: getCameraControlIcon
   };
 
   global.DomaciPanel = DomaciPanel;

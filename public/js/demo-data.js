@@ -238,10 +238,67 @@
     };
   }
 
+  function getCamerasDemoData() {
+    var configured = (DomaciPanel.Config && DomaciPanel.Config.cameras) || [];
+    var out = [];
+    var i;
+
+    if (configured.length > 0) {
+      for (i = 0; i < configured.length; i++) {
+        var c = configured[i];
+        out.push({
+          id: c.id,
+          name: c.name,
+          location: c.location || '',
+          configured: !!c.configured,
+          online: !!c.online,
+          streamUrl: c.streamUrl || '',
+          snapshotUrl: c.snapshotUrl || '',
+          supportsRecording: !!c.supportsRecording
+        });
+      }
+      return out;
+    }
+
+    return [
+      {
+        id: 'cam-vchod',
+        name: 'Kamera vchod',
+        location: 'Venkovní kamera u vchodu',
+        configured: true,
+        online: false,
+        streamUrl: '',
+        snapshotUrl: '',
+        supportsRecording: false
+      },
+      {
+        id: 'cam-zahrada',
+        name: 'Kamera zahrada',
+        location: 'Venkovní kamera na zahradě',
+        configured: true,
+        online: false,
+        streamUrl: '',
+        snapshotUrl: '',
+        supportsRecording: false
+      },
+      {
+        id: 'cam-nahradni',
+        name: 'Kamera (náhradní)',
+        location: 'Volná pozice pro další kameru',
+        configured: false,
+        online: false,
+        streamUrl: '',
+        snapshotUrl: '',
+        supportsRecording: false
+      }
+    ];
+  }
+
   DomaciPanel.DemoData = {
     getDashboardSnapshot: getDashboardSnapshot,
     getClimateDemoData: getClimateDemoData,
-    getHeatingDemoData: getHeatingDemoData
+    getHeatingDemoData: getHeatingDemoData,
+    getCamerasDemoData: getCamerasDemoData
   };
 
   global.DomaciPanel = DomaciPanel;
