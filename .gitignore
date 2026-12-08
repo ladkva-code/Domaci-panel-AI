@@ -1,0 +1,32 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+
+# Secrets
+.env*
+!.env.example
+
+# Backups
+backup*/
+**/backup*/
+ha_zaloha*.js
+
+# Private integration data
+ewelink.txt
+
+# Panel heating schedule runtime data
+server/heating-schedule.json
+server/heating-schedule.json.tmp.*
+
+# Calendar TTS deduplication runtime data
+server/calendar-tts-state.json
+server/calendar-tts-state.json.tmp.*
+
+# Spotify OAuth runtime tokens (never commit)
+server/spotify-tokens.json
+server/spotify-tokens.json.tmp.*
+
+.aistudio/
